@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,13 +45,28 @@ class _EditorViewState extends State<EditorView> {
   final TextEditingController _textController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _lineNumberScrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_syncLineNumberScroll);
+  }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_syncLineNumberScroll);
     _textController.dispose();
     _focusNode.dispose();
     _scrollController.dispose();
+    _lineNumberScrollController.dispose();
     super.dispose();
+  }
+
+  void _syncLineNumberScroll() {
+    if (_lineNumberScrollController.hasClients) {
+      _lineNumberScrollController.jumpTo(_scrollController.offset);
+    }
   }
 
   @override
@@ -138,6 +155,10 @@ class _EditorViewState extends State<EditorView> {
   }
 
   Widget _buildEditorView(BuildContext context, EditorBlocState state) {
+    // 获取设置中的字体大小
+    final settingsState = context.watch<SettingsBloc>().state;
+    final fontSize = settingsState.settings.fontSize;
+
     return Stack(
       children: [
         // 行号
@@ -148,6 +169,7 @@ class _EditorViewState extends State<EditorView> {
             bottom: 0,
             child: _LineNumberStrip(
               lineCount: state.editorState.content.split('\n').length,
+              scrollController: _lineNumberScrollController,
             ),
           ),
 
@@ -158,9 +180,10 @@ class _EditorViewState extends State<EditorView> {
           scrollController: _scrollController,
           maxLines: null,
           expands: true,
+          textAlignVertical: TextAlignVertical.top,
           readOnly: state.editorState.isLocked,
           style: AppTextStyles.editor.copyWith(
-            fontSize: state.editorState.wordWrap ? null : null,
+            fontSize: fontSize,
           ),
           decoration: InputDecoration(
             contentPadding: EdgeInsets.only(
@@ -204,11 +227,15 @@ class _EditorViewState extends State<EditorView> {
   }
 
   Widget _buildSplitView(BuildContext context, EditorBlocState state) {
+    // 使用设置中的分割比例
+    final settingsState = context.watch<SettingsBloc>().state;
+    final splitRatio = settingsState.settings.splitRatio;
+
     return Row(
       children: [
         // 编辑区
         Expanded(
-          flex: 1,
+          flex: splitRatio,
           child: _buildEditorView(context, state),
         ),
 
@@ -217,6 +244,7 @@ class _EditorViewState extends State<EditorView> {
 
         // 预览区
         Expanded(
+          flex: 100 - splitRatio,
           child: _buildPreviewView(context, state),
         ),
       ],
@@ -353,7 +381,7 @@ class _EditorViewState extends State<EditorView> {
   /// 粘贴操作
   Future<void> _onPaste(BuildContext context) async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text != null) {
+    if (data?.text != null && context.mounted) {
       context.read<EditorBloc>().add(PasteText(data!.text!));
     }
   }
@@ -594,28 +622,41 @@ class _EditorViewState extends State<EditorView> {
     );
   }
 
-  void _showSaveAs(BuildContext context) {
-    // 简化实现，实际应使用文件选择器
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('另存为'),
-        content: const Text('请输入新文件名'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // TODO: 实现另存为逻辑
-            },
-            child: const Text('保存'),
-          ),
-        ],
-      ),
+  Future<void> _showSaveAs(BuildContext context) async {
+    final state = context.read<EditorBloc>().state;
+    final fileRepository = context.read<FileRepository>();
+
+    String? outputPath = await file_picker.FilePicker.platform.saveFile(
+      dialogTitle: '另存为',
+      fileName: state.editorState.fileName,
     );
+
+    if (outputPath == null || !context.mounted) return;
+
+    try {
+      await fileRepository.saveFile(
+        outputPath,
+        state.editorState.content,
+        encoding: state.editorState.encoding,
+      );
+
+      // 更新文件路径
+      if (context.mounted) {
+        context.read<EditorBloc>().add(SaveFile(newPath: outputPath));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('已保存到: $outputPath')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('保存失败: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
   }
 
   void _showEncodingDialog(BuildContext context, EditorBlocState state) {
@@ -764,31 +805,7 @@ class _EditorViewState extends State<EditorView> {
     }
   }
 
-  List<String> _getExtensionForType(FileType type) {
-    switch (type) {
-      case FileType.markdown:
-        return ['md', 'markdown'];
-      case FileType.latex:
-        return ['tex'];
-      case FileType.html:
-        return ['html', 'htm'];
-      case FileType.xml:
-        return ['xml'];
-      case FileType.json:
-        return ['json'];
-      case FileType.yaml:
-        return ['yaml', 'yml'];
-      case FileType.csv:
-        return ['csv'];
-      case FileType.log:
-        return ['log'];
-      case FileType.config:
-        return ['ini', 'cfg', 'conf'];
-      case FileType.plainText:
-        return ['txt'];
-    }
-  }
-
+  
   String _getExtensionString(FileType type) {
     switch (type) {
       case FileType.markdown:
@@ -854,18 +871,26 @@ class _EditorViewState extends State<EditorView> {
 /// 行号条
 class _LineNumberStrip extends StatelessWidget {
   final int lineCount;
+  final ScrollController? scrollController;
 
-  const _LineNumberStrip({required this.lineCount});
+  const _LineNumberStrip({
+    required this.lineCount,
+    this.scrollController,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // 计算行高，与编辑器保持一致
+    const lineHeight = 16.0 * 1.6; // fontSize * height
+
     return Container(
       width: 50,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: ListView.builder(
+        controller: scrollController,
         itemCount: lineCount,
         itemBuilder: (context, index) => Container(
-          height: 24,
+          height: lineHeight,
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 8),
           child: Text(
@@ -995,47 +1020,24 @@ class _JsonPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     try {
-      // 尝试格式化 JSON
-      final decoded = _parseJson(content);
-      if (decoded != null) {
-        final formatted = _formatJson(decoded, 0);
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SelectableText(
-            formatted,
-            style: AppTextStyles.editor.copyWith(
-              fontFamily: 'JetBrainsMono',
-            ),
+      // 解析并格式化 JSON
+      final decoded = jsonDecode(content);
+      final formatted = const JsonEncoder.withIndent('  ').convert(decoded);
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SelectableText(
+          formatted,
+          style: AppTextStyles.editor.copyWith(
+            fontFamily: 'JetBrainsMono',
           ),
-        );
-      }
-    } catch (_) {}
-
-    // 解析失败，显示原文
-    return SelectableText(
-      content,
-      style: AppTextStyles.editor,
-    );
-  }
-
-  dynamic _parseJson(String text) {
-    try {
-      // 简单的 JSON 解析
-      return text;
+        ),
+      );
     } catch (_) {
-      return null;
+      // 解析失败，显示原文
+      return SelectableText(
+        content,
+        style: AppTextStyles.editor,
+      );
     }
-  }
-
-  String _formatJson(dynamic value, int indent) {
-    // indent 参数保留用于未来的格式化扩展
-    if (value is String) {
-      return '"$value"';
-    } else if (value is num || value is bool) {
-      return value.toString();
-    } else if (value == null) {
-      return 'null';
-    }
-    return value.toString();
   }
 }

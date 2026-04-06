@@ -24,7 +24,9 @@ dependencies:
   flutter_highlight: ^0.7.0
 
   # LaTeX数学公式
-  flutter_math_fork: ^0.7.2
+  # flutter_ math_fork : ^0. 7.4
+  flutter_tex: ^5.1.7
+  webview_flutter_plus: ^0.4.19
 
   # 文件操作
   path_provider: ^2.1.4

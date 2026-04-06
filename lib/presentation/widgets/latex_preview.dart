@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
+import 'package:flutter_tex/flutter_tex.dart';
 
 /// LaTeX 内容渲染组件
 class LatexPreview extends StatelessWidget {
@@ -34,34 +34,23 @@ class LatexPreview extends StatelessWidget {
   }
 
   Widget _buildMathBlock(BuildContext context, _LatexBlock block) {
-    final mathStyle = block.isBlock ? MathStyle.display : MathStyle.text;
+    final latexContent = block.isBlock 
+        ? '\\begin{align}${block.content}\\end{align}' 
+        : '\\begin{inline}${block.content}\\end{inline}';
 
     return Padding(
       padding: EdgeInsets.symmetric(
         vertical: block.isBlock ? 8 : 0,
       ),
       child: Center(
-        child: Math.tex(
-          block.content,
-          mathStyle: mathStyle,
-          textStyle: TextStyle(fontSize: fontSize),
-          onErrorFallback: (error) {
-            return Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                '公式错误: $error',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                  fontSize: fontSize * 0.8,
-                ),
-              ),
-            );
-          },
-        ),
+        child: TeXView(
+            child: TeXViewDocument(latexContent),
+            style: TeXViewStyle(
+              backgroundColor: Colors.transparent,
+              fontStyle: TeXViewFontStyle(fontSize: fontSize.toInt()),
+            ),
+            loadingWidgetBuilder: (context) => const Center(child: CircularProgressIndicator()),
+          ),
       ),
     );
   }
@@ -200,10 +189,13 @@ class LatexText extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: blocks.map((block) {
         if (block.isMath) {
-          return Math.tex(
-            block.content,
-            mathStyle: MathStyle.text,
-            textStyle: TextStyle(fontSize: fontSize * 0.9),
+          return TeXView(
+            child: TeXViewDocument('\\begin{inline}${block.content}\\end{inline}'),
+            style: TeXViewStyle(
+              backgroundColor: Colors.transparent,
+              fontStyle: TeXViewFontStyle(fontSize: (fontSize * 0.9).toInt()),
+            ),
+            loadingWidgetBuilder: (context) => const SizedBox.shrink(),
           );
         } else {
           return Text(

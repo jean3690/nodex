@@ -9,7 +9,8 @@
       "Bash(curl -L -o \"E:/myprogram/nodex/assets/fonts/JetBrainsMono-Regular.ttf\" \"https://github.com/JetBrains/JetBrainsMono/raw/master/fonts/ttf/JetBrainsMono-Regular.ttf\")",
       "Bash(curl -L -o \"E:/myprogram/nodex/assets/fonts/JetBrainsMono-Bold.ttf\" \"https://github.com/JetBrains/JetBrainsMono/raw/master/fonts/ttf/JetBrainsMono-Bold.ttf\")",
       "Bash(curl -L -o \"E:/myprogram/nodex/assets/fonts/JetBrainsMono-Regular.ttf\" \"https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@master/fonts/ttf/JetBrainsMono-Regular.ttf\")",
-      "Bash(curl -L -o \"E:/myprogram/nodex/assets/fonts/JetBrainsMono-Bold.ttf\" \"https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@master/fonts/ttf/JetBrainsMono-Bold.ttf\")"
+      "Bash(curl -L -o \"E:/myprogram/nodex/assets/fonts/JetBrainsMono-Bold.ttf\" \"https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@master/fonts/ttf/JetBrainsMono-Bold.ttf\")",
+      "Bash(git:*)"
     ]
   }
 }
