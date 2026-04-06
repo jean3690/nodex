@@ -121,6 +121,13 @@ class _EditorViewState extends State<EditorView> {
         ],
       ),
       actions: [
+        // 保存按钮
+        IconButton(
+          icon: const Icon(Icons.save),
+          onPressed: state.hasUnsavedChanges
+              ? () => _onSave(context, state)
+              : null,
+        ),
         // 视图切换
         IconButton(
           icon: Icon(_getViewModeIcon(state.editorState.viewMode)),
@@ -130,6 +137,7 @@ class _EditorViewState extends State<EditorView> {
         PopupMenuButton<String>(
           onSelected: (value) => _onMenuSelected(context, value, state),
           itemBuilder: (context) => [
+            const PopupMenuItem(value: 'save', child: Text('保存')),
             const PopupMenuItem(value: 'save_as', child: Text('另存为')),
             const PopupMenuItem(value: 'encoding', child: Text('编码设置')),
             const PopupMenuItem(value: 'export', child: Text('导出')),
@@ -137,6 +145,17 @@ class _EditorViewState extends State<EditorView> {
         ),
       ],
     );
+  }
+
+  /// 保存文件（如果没有路径则弹出另存为对话框）
+  Future<void> _onSave(BuildContext context, EditorBlocState state) async {
+    if (state.editorState.filePath == null) {
+      // 新文件，需要选择保存位置
+      await _showSaveAs(context);
+    } else {
+      // 已有路径，直接保存
+      context.read<EditorBloc>().add(const SaveFile());
+    }
   }
 
   Widget _buildBody(BuildContext context, EditorBlocState state) {
@@ -434,6 +453,9 @@ class _EditorViewState extends State<EditorView> {
     EditorBlocState state,
   ) {
     switch (value) {
+      case 'save':
+        _onSave(context, state);
+        break;
       case 'save_as':
         _showSaveAs(context);
         break;
@@ -477,6 +499,7 @@ class _EditorViewState extends State<EditorView> {
   }
 
   void _insertLaTeX() {
+    final bloc = context.read<EditorBloc>();
     showModalBottomSheet(
       context: context,
       builder: (ctx) => Container(
@@ -494,32 +517,32 @@ class _EditorViewState extends State<EditorView> {
                 _LatexTemplateChip(
                   label: '分数',
                   template: r'\frac{a}{b}',
-                  onTap: (template) => _insertTemplate(ctx, template),
+                  onTap: (template) => _insertTemplate(bloc, template),
                 ),
                 _LatexTemplateChip(
                   label: '平方根',
                   template: r'\sqrt{x}',
-                  onTap: (template) => _insertTemplate(ctx, template),
+                  onTap: (template) => _insertTemplate(bloc, template),
                 ),
                 _LatexTemplateChip(
                   label: '积分',
                   template: r'\int_{a}^{b} f(x) dx',
-                  onTap: (template) => _insertTemplate(ctx, template),
+                  onTap: (template) => _insertTemplate(bloc, template),
                 ),
                 _LatexTemplateChip(
                   label: '求和',
                   template: r'\sum_{i=1}^{n} x_i',
-                  onTap: (template) => _insertTemplate(ctx, template),
+                  onTap: (template) => _insertTemplate(bloc, template),
                 ),
                 _LatexTemplateChip(
                   label: '矩阵',
                   template: r'\begin{matrix} a & b \\ c & d \end{matrix}',
-                  onTap: (template) => _insertTemplate(ctx, template),
+                  onTap: (template) => _insertTemplate(bloc, template),
                 ),
                 _LatexTemplateChip(
                   label: '方程组',
                   template: r'\begin{cases} x + y = 1 \\ x - y = 0 \end{cases}',
-                  onTap: (template) => _insertTemplate(ctx, template),
+                  onTap: (template) => _insertTemplate(bloc, template),
                 ),
               ],
             ),
@@ -529,13 +552,13 @@ class _EditorViewState extends State<EditorView> {
     );
   }
 
-  void _insertTemplate(BuildContext context, String template) {
-    final bloc = context.read<EditorBloc>();
+  void _insertTemplate(EditorBloc bloc, String template) {
     final position = bloc.state.editorState.cursorPosition;
     bloc.add(InsertText(template, position));
   }
 
   void _showFindReplace(BuildContext context) {
+    final bloc = context.read<EditorBloc>();
     final findController = TextEditingController();
     final replaceController = TextEditingController();
     bool caseSensitive = false;
@@ -591,24 +614,24 @@ class _EditorViewState extends State<EditorView> {
                   children: [
                     TextButton(
                       onPressed: () {
-                        ctx.read<EditorBloc>().add(ReplaceText(
-                              query: findController.text,
-                              replacement: replaceController.text,
-                              caseSensitive: caseSensitive,
-                              wholeWord: wholeWord,
-                            ));
+                        bloc.add(ReplaceText(
+                          query: findController.text,
+                          replacement: replaceController.text,
+                          caseSensitive: caseSensitive,
+                          wholeWord: wholeWord,
+                        ));
                       },
                       child: const Text('替换'),
                     ),
                     TextButton(
                       onPressed: () {
-                        ctx.read<EditorBloc>().add(ReplaceText(
-                              query: findController.text,
-                              replacement: replaceController.text,
-                              caseSensitive: caseSensitive,
-                              wholeWord: wholeWord,
-                              replaceAll: true,
-                            ));
+                        bloc.add(ReplaceText(
+                          query: findController.text,
+                          replacement: replaceController.text,
+                          caseSensitive: caseSensitive,
+                          wholeWord: wholeWord,
+                          replaceAll: true,
+                        ));
                       },
                       child: const Text('全部替换'),
                     ),
@@ -619,7 +642,10 @@ class _EditorViewState extends State<EditorView> {
           ),
         ),
       ),
-    );
+    ).whenComplete(() {
+      findController.dispose();
+      replaceController.dispose();
+    });
   }
 
   Future<void> _showSaveAs(BuildContext context) async {

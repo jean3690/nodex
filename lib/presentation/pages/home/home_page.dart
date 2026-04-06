@@ -360,7 +360,10 @@ class _FileListItem extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              Navigator.pop(ctx);
+              controller.dispose();
+            },
             child: const Text('取消'),
           ),
           TextButton(
@@ -369,6 +372,7 @@ class _FileListItem extends StatelessWidget {
               context.read<FileManagerBloc>().add(
                     RenameFile(file.path, controller.text),
                   );
+              controller.dispose();
             },
             child: const Text('确定'),
           ),
@@ -680,7 +684,10 @@ class _CreateButton extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              Navigator.pop(ctx);
+              controller.dispose();
+            },
             child: const Text('取消'),
           ),
           TextButton(
@@ -691,6 +698,7 @@ class _CreateButton extends StatelessWidget {
                       CreateFile(controller.text, type),
                     );
               }
+              controller.dispose();
             },
             child: const Text('创建'),
           ),
@@ -712,7 +720,10 @@ class _CreateButton extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              Navigator.pop(ctx);
+              controller.dispose();
+            },
             child: const Text('取消'),
           ),
           TextButton(
@@ -723,6 +734,7 @@ class _CreateButton extends StatelessWidget {
                       CreateFolder(controller.text),
                     );
               }
+              controller.dispose();
             },
             child: const Text('创建'),
           ),
@@ -874,7 +886,10 @@ class _FolderPickerView extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              Navigator.pop(ctx);
+              controller.dispose();
+            },
             child: const Text('取消'),
           ),
           TextButton(
@@ -885,6 +900,7 @@ class _FolderPickerView extends StatelessWidget {
                       CreateFolder(controller.text),
                     );
               }
+              controller.dispose();
             },
             child: const Text('创建'),
           ),

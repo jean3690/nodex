@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_tex/flutter_tex.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 
 /// LaTeX 内容渲染组件
 class LatexPreview extends StatelessWidget {
@@ -34,23 +34,16 @@ class LatexPreview extends StatelessWidget {
   }
 
   Widget _buildMathBlock(BuildContext context, _LatexBlock block) {
-    final latexContent = block.isBlock 
-        ? '\\begin{align}${block.content}\\end{align}' 
-        : '\\begin{inline}${block.content}\\end{inline}';
-
     return Padding(
       padding: EdgeInsets.symmetric(
         vertical: block.isBlock ? 8 : 0,
       ),
       child: Center(
-        child: TeXView(
-            child: TeXViewDocument(latexContent),
-            style: TeXViewStyle(
-              backgroundColor: Colors.transparent,
-              fontStyle: TeXViewFontStyle(fontSize: fontSize.toInt()),
-            ),
-            loadingWidgetBuilder: (context) => const Center(child: CircularProgressIndicator()),
-          ),
+        child: Math.tex(
+          block.content,
+          textStyle: TextStyle(fontSize: fontSize),
+          mathStyle: MathStyle.display,
+        ),
       ),
     );
   }
@@ -189,13 +182,9 @@ class LatexText extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: blocks.map((block) {
         if (block.isMath) {
-          return TeXView(
-            child: TeXViewDocument('\\begin{inline}${block.content}\\end{inline}'),
-            style: TeXViewStyle(
-              backgroundColor: Colors.transparent,
-              fontStyle: TeXViewFontStyle(fontSize: (fontSize * 0.9).toInt()),
-            ),
-            loadingWidgetBuilder: (context) => const SizedBox.shrink(),
+          return Math.tex(
+            block.content,
+            textStyle: TextStyle(fontSize: fontSize * 0.9),
           );
         } else {
           return Text(

@@ -8,7 +8,7 @@ class PlatformUtils {
   /// 是否为移动端
   static bool get isMobile {
     if (kIsWeb) return false;
-    return Platform.isAndroid || Platform.isIOS || Platform.isOhos;
+    return Platform.isAndroid || Platform.isIOS;
   }
 
   /// 是否为桌面端

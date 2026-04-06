@@ -55,7 +55,7 @@ class MonokaiThemePlugin extends Plugin implements ThemePlugin {
           backgroundColor: _bgColor,
           foregroundColor: _fgColor,
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: _bgColor.withValues(alpha: 0.8),
         ),
       );

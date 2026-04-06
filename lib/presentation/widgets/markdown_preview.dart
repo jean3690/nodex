@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:flutter_tex/flutter_tex.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:markdown/markdown.dart' as md;
 
 /// 代码高亮 Markdown 预览
@@ -306,16 +306,10 @@ class _LatexElementBuilder extends MarkdownElementBuilder {
     final latex = element.textContent;
     if (latex.isEmpty) return null;
 
-    return TeXView(
-      child: TeXViewDocument(
-        '\\begin{align}$latex\\end{align}',
-      ),
-      style: TeXViewStyle(
-        backgroundColor: Colors.transparent,
-        contentColor: preferredStyle?.color ?? Colors.black,
-        fontStyle: TeXViewFontStyle(fontSize: 16),
-      ),
-      loadingWidgetBuilder: (context) => const Center(child: CircularProgressIndicator()),
+    return Math.tex(
+      latex,
+      textStyle: preferredStyle?.copyWith(fontSize: 16),
+      mathStyle: MathStyle.display,
     );
   }
 }

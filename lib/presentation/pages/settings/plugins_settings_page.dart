@@ -127,7 +127,10 @@ class _PluginTile extends StatelessWidget {
           context.read<PluginBloc>().add(TogglePlugin(manifest.id));
         },
       ),
-      onTap: () => _showPluginDetails(context),
+      onTap: () {
+        final bloc = context.read<PluginBloc>();
+        _showPluginDetails(context, bloc);
+      },
     );
   }
 
@@ -144,12 +147,13 @@ class _PluginTile extends StatelessWidget {
     }
   }
 
-  void _showPluginDetails(BuildContext context) {
+  void _showPluginDetails(BuildContext context, PluginBloc bloc) {
     showModalBottomSheet(
       context: context,
       builder: (ctx) => _PluginDetailsSheet(
         manifest: manifest,
         settings: settings,
+        bloc: bloc,
       ),
     );
   }
@@ -158,10 +162,12 @@ class _PluginTile extends StatelessWidget {
 class _PluginDetailsSheet extends StatelessWidget {
   final PluginManifest manifest;
   final PluginSettings settings;
+  final PluginBloc bloc;
 
   const _PluginDetailsSheet({
     required this.manifest,
     required this.settings,
+    required this.bloc,
   });
 
   @override
@@ -195,7 +201,7 @@ class _PluginDetailsSheet extends StatelessWidget {
                 Switch(
                   value: settings.isEnabled,
                   onChanged: (value) {
-                    context.read<PluginBloc>().add(TogglePlugin(manifest.id));
+                    bloc.add(TogglePlugin(manifest.id));
                     Navigator.pop(context);
                   },
                 ),
