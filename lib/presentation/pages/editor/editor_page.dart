@@ -53,6 +53,16 @@ class _EditorViewState extends State<EditorView> {
     _scrollController.addListener(_syncLineNumberScroll);
   }
 
+  void _syncEditorContent(EditorBlocState state) {
+    if (_textController.text != state.editorState.content) {
+      final cursorPos = state.editorState.cursorPosition.clamp(0, state.editorState.content.length);
+      _textController.value = TextEditingValue(
+        text: state.editorState.content,
+        selection: TextSelection.collapsed(offset: cursorPos),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _scrollController.removeListener(_syncLineNumberScroll);
@@ -78,16 +88,9 @@ class _EditorViewState extends State<EditorView> {
             SnackBar(content: Text(state.error!)),
           );
         }
+        _syncEditorContent(state);
       },
       builder: (context, state) {
-        // 同步文本内容
-        if (_textController.text != state.editorState.content) {
-          _textController.text = state.editorState.content;
-          _textController.selection = TextSelection.collapsed(
-            offset: state.editorState.cursorPosition,
-          );
-        }
-
         return Scaffold(
           appBar: _buildAppBar(context, state),
           body: _buildBody(context, state),

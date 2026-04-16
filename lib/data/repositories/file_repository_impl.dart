@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:uuid/uuid.dart';
@@ -79,7 +80,8 @@ class FileRepositoryImpl implements FileRepository {
   }
 
   @override
-  Future<FileItem> createFile(String directory, String name, FileType type) async {
+  Future<FileItem> createFile(
+      String directory, String name, FileType type) async {
     final dir = directory.isEmpty ? await getAppDirectory() : directory;
     final ext = FileUtils.getExtensionByType(type);
     final fileName = name.endsWith(ext) ? name : '$name$ext';
@@ -129,7 +131,8 @@ class FileRepositoryImpl implements FileRepository {
 
   @override
   Future<FileItem> renameFile(String oldPath, String newName) async {
-    final dir = oldPath.substring(0, oldPath.lastIndexOf(Platform.pathSeparator));
+    final dir =
+        oldPath.substring(0, oldPath.lastIndexOf(Platform.pathSeparator));
     final newPath = '$dir${Platform.pathSeparator}$newName';
 
     await _localDataSource.rename(oldPath, newPath);
@@ -256,7 +259,7 @@ class FileRepositoryImpl implements FileRepository {
     }
 
     // 默认使用 UTF-8
-    return String.fromCharCodes(bytes);
+    return utf8.decode(bytes);
   }
 
   @override
@@ -268,10 +271,10 @@ class FileRepositoryImpl implements FileRepository {
         bytes = await CharsetConverter.encode(encoding, content);
       } catch (e) {
         // 编码转换失败，使用 UTF-8
-        bytes = Uint8List.fromList(content.codeUnits);
+        bytes = utf8.encode(content);
       }
     } else {
-      bytes = Uint8List.fromList(content.codeUnits);
+      bytes = utf8.encode(content);
     }
 
     await _localDataSource.writeBytes(
@@ -362,7 +365,8 @@ class FileRepositoryImpl implements FileRepository {
       final nameMatch = file.name.toLowerCase().contains(queryLower);
 
       // 类型过滤
-      final typeMatch = types == null || types.isEmpty || types.contains(file.type);
+      final typeMatch =
+          types == null || types.isEmpty || types.contains(file.type);
 
       return nameMatch && typeMatch && !file.isFolder;
     }).toList();

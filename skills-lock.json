@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "skills": {
+    "flutter-adding-home-screen-widgets": {
+      "source": "flutter/skills",
+      "sourceType": "github",
+      "computedHash": "426ebe17469828db1ef6503969b9bc01de09d5c3c9700b0c47bb04682f8cb174"
+    },
+    "flutter-setting-up-on-macos": {
+      "source": "flutter/skills",
+      "sourceType": "github",
+      "computedHash": "bc6ab101e1b779ee8c23404b6c8b961c408e13558637efac7a495a57d1048295"
+    },
+    "flutter-setting-up-on-windows": {
+      "source": "flutter/skills",
+      "sourceType": "github",
+      "computedHash": "4278ec8643b2bbd46e4237f2c58811da3014e3017b1e7f98ca50baf7be32e4c5"
+    },
+    "flutter-testing-apps": {
+      "source": "flutter/skills",
+      "sourceType": "github",
+      "computedHash": "beb1d2de3a34745a13c066f06316150e5ab647f45922d5e5d86ee9c6c47c6cb4"
+    },
+    "flutter-theming-apps": {
+      "source": "flutter/skills",
+      "sourceType": "github",
+      "computedHash": "0343c87f382a920523c00d9050f675753849a8ab621a19e0b883715418b1a49d"
+    },
+    "flutter-working-with-databases": {
+      "source": "flutter/skills",
+      "sourceType": "github",
+      "computedHash": "c4b1d4a8a428696ea796c86ab3c7bdc10117caaea7d10e976f0e9e162e86d8ec"
+    }
+  }
+}
